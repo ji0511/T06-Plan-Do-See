@@ -1,0 +1,80 @@
+{
+  "schema_version": "2.0",
+  "project": "T06 Plan-Do-See Diary",
+  "database": "Supabase PostgreSQL",
+  "tables": {
+    "t06_plans": {
+      "columns": {
+        "id": "uuid primary key",
+        "title": "text not null",
+        "start_date": "date not null",
+        "end_date": "date not null",
+        "priority": "text not null",
+        "success_criteria": "text not null",
+        "expected_minutes": "integer not null",
+        "improvement": "text nullable",
+        "created_at": "timestamptz not null",
+        "updated_at": "timestamptz not null"
+      }
+    },
+    "t06_plan_revisions": {
+      "columns": {
+        "id": "uuid primary key",
+        "plan_id": "uuid references t06_plans(id)",
+        "previous_data": "jsonb not null",
+        "revised_data": "jsonb not null",
+        "created_at": "timestamptz not null"
+      }
+    },
+    "t06_tasks": {
+      "columns": {
+        "id": "uuid primary key",
+        "plan_id": "uuid references t06_plans(id)",
+        "title": "text not null",
+        "due_date": "date",
+        "priority": "text not null",
+        "tags": "text[]",
+        "expected_minutes": "integer not null",
+        "status": "text not null",
+        "created_at": "timestamptz not null",
+        "updated_at": "timestamptz not null"
+      },
+      "status_values": ["pending", "in_progress", "completed"]
+    },
+    "t06_execution_records": {
+      "columns": {
+        "id": "uuid primary key",
+        "task_id": "uuid references t06_tasks(id)",
+        "started_at": "timestamptz not null",
+        "ended_at": "timestamptz",
+        "actual_minutes": "integer",
+        "blockage_reason": "text",
+        "completion_key": "uuid unique",
+        "created_at": "timestamptz not null"
+      }
+    },
+    "t06_reflections": {
+      "columns": {
+        "id": "uuid primary key",
+        "plan_id": "uuid references t06_plans(id)",
+        "period_start": "date not null",
+        "period_end": "date not null",
+        "improvement": "text not null",
+        "created_at": "timestamptz not null"
+      }
+    }
+  },
+  "datetime_rules": {
+    "database_timezone": "UTC",
+    "display_timezone": "Asia/Seoul",
+    "storage_type": "timestamptz",
+    "date_type": "date",
+    "duration": "종료 시각과 시작 시각의 차이를 분 단위로 계산"
+  },
+  "security": {
+    "authentication": "미구현",
+    "access": "로그인 없는 공개 접근",
+    "service_role_key": "브라우저 코드에 포함하지 않음",
+    "xss": "사용자 입력을 HTML로 직접 실행하지 않음"
+  }
+}
