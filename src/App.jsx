@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import Auth from './Auth'
 import { supabase } from './supabase'
 import './App.css'
 
@@ -22,6 +23,24 @@ const priorityLabels = {
 }
 
 function App() {
+  const [session, setSession] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthLoading(false)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
   const [plan, setPlan] = useState(null)
   const [plans, setPlans] = useState([])
   const [tasks, setTasks] = useState([])
@@ -46,8 +65,10 @@ function App() {
   const [activeEvidence, setActiveEvidence] = useState('')
 
   useEffect(() => {
-    loadPlans()
-  }, [])
+    if (session?.user) {
+      loadPlans()
+    }
+  }, [session])
 
   async function loadPlans() {
     setLoading(true)
@@ -482,7 +503,17 @@ function App() {
     document.getElementById('evidence')?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  if (loading) return <main className="app-shell"><p>데이터를 불러오는 중...</p></main>
+  if (authLoading) {
+    return <main className="app-shell"><p>인증 상태 확인 중...</p></main>
+  }
+
+  if (!session) {
+    return <Auth />
+  }
+
+  if (loading) {
+    return <main className="app-shell"><p>데이터를 불러오는 중...</p></main>
+  }
 
   return (
     <main className="app-shell">
@@ -492,7 +523,17 @@ function App() {
           <h1>Plan · Do · See</h1>
           <p className="subtitle">계획하고, 실행하고, 돌아보며 다음 계획을 만듭니다.</p>
         </div>
-        <span className="public-notice">로그인 없이 공개되는 기록입니다.</span>
+
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={async () => {
+            const { error } = await supabase.auth.signOut()
+            if (error) setMessage(`로그아웃 실패: ${error.message}`)
+          }}
+        >
+          로그아웃
+        </button>
       </header>
 
       {message && (
